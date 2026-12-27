@@ -20,19 +20,22 @@ COCO_BALL = 32
 
 
 def is_wide_court_frame(bgr: np.ndarray) -> tuple[bool, float]:
-    """Detect wide broadcast tennis rally view vs close-up/replay cut using green court area & white line density."""
+    """Detect wide broadcast/aerial tennis rally view vs close-up/replay cut across grass, blue hard-court, and clay."""
     small = cv2.resize(bgr, (320, 180), interpolation=cv2.INTER_AREA)
     hsv = cv2.cvtColor(small, cv2.COLOR_BGR2HSV)
-    # Grass / clay / hard-court dominant surface check (grass Wimbledon green)
-    green = ((hsv[..., 0] >= 28) & (hsv[..., 0] <= 88) & (hsv[..., 1] >= 30) & (hsv[..., 2] >= 40)).mean()
+    # Grass green, hard-court blue, or clay red/terracotta dominant surface check
+    green = (hsv[..., 0] >= 28) & (hsv[..., 0] <= 88) & (hsv[..., 1] >= 30) & (hsv[..., 2] >= 40)
+    blue = (hsv[..., 0] >= 90) & (hsv[..., 0] <= 135) & (hsv[..., 1] >= 45) & (hsv[..., 2] >= 45)
+    clay = ((hsv[..., 0] <= 22) | (hsv[..., 0] >= 162)) & (hsv[..., 1] >= 55) & (hsv[..., 2] >= 60)
+    court_frac = float(np.maximum(green.mean(), np.maximum(blue.mean(), clay.mean())))
     # Check straight bright white court lines in central band
     gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
-    bright = ((gray > 190) & (hsv[..., 1] < 55)).astype(np.uint8) * 255
+    bright = ((gray > 185) & (hsv[..., 1] < 65)).astype(np.uint8) * 255
     edges = cv2.Canny(bright, 60, 160)
-    lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=40, minLineLength=45, maxLineGap=10)
+    lines = cv2.HoughLinesP(edges, 1, np.pi / 180, threshold=40, minLineLength=40, maxLineGap=10)
     n_lines = 0 if lines is None else len(lines)
-    is_wide = (green >= 0.30) and (n_lines >= 4)
-    return is_wide, float(green)
+    is_wide = (court_frac >= 0.25) and (n_lines >= 4)
+    return is_wide, court_frac
 
 
 def detect_tennis_ball_motion(

@@ -21,21 +21,19 @@ COPY backend/ ./backend/
 COPY --from=ui-builder /build/frontend/dist ./frontend/dist
 
 # Pinned GitHub Release demo bundle (verified via SHA-256)
-ARG DEMO_BUNDLE_URL=""
-ARG DEMO_BUNDLE_SHA256=""
+ARG DEMO_BUNDLE_URL="https://github.com/rohitughade123-sys/SportIQ-AI-Sports-Analytics/releases/download/v1.0-demo-assets/demo_bundle.tar.gz"
+ARG DEMO_BUNDLE_SHA256="d05486028491cac7630dbb1d3cc44a6c0094d969e33d2043ee31cb25ffe812a6"
 RUN mkdir -p /app/data && \
-    if [ -n "$DEMO_BUNDLE_URL" ]; then \
-      DEMO_BUNDLE_URL="$DEMO_BUNDLE_URL" DEMO_BUNDLE_SHA256="$DEMO_BUNDLE_SHA256" \
-      python -c "import hashlib, os, tarfile, urllib.request; \
-        url = os.environ['DEMO_BUNDLE_URL']; \
-        want = os.environ['DEMO_BUNDLE_SHA256'].strip().lower(); \
-        tmp = '/tmp/demo_bundle.tar.gz'; \
-        urllib.request.urlretrieve(url, tmp); \
-        got = hashlib.sha256(open(tmp, 'rb').read()).hexdigest(); \
-        assert not want or got == want, f'SHA256 mismatch: {got} != {want}'; \
-        tarfile.open(tmp, 'r:gz').extractall('/app/data'); \
-        os.remove(tmp)" ; \
-    fi
+    DEMO_BUNDLE_URL="$DEMO_BUNDLE_URL" DEMO_BUNDLE_SHA256="$DEMO_BUNDLE_SHA256" \
+    python -c "import hashlib, os, tarfile, urllib.request; \
+      url = os.environ['DEMO_BUNDLE_URL']; \
+      want = os.environ['DEMO_BUNDLE_SHA256'].strip().lower(); \
+      tmp = '/tmp/demo_bundle.tar.gz'; \
+      urllib.request.urlretrieve(url, tmp); \
+      got = hashlib.sha256(open(tmp, 'rb').read()).hexdigest(); \
+      assert got == want, f'SHA256 mismatch: {got} != {want}'; \
+      tarfile.open(tmp, 'r:gz').extractall('/app/data'); \
+      os.remove(tmp)"
 
 WORKDIR /app/backend
 CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8001}"]
