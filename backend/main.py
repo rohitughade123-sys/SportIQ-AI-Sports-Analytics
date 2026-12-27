@@ -16,6 +16,7 @@ import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 
 from core.video import crop_img
 from db import (
@@ -33,10 +34,9 @@ from sports.football.analytics import (
     compute_football_tactical_frames,
 )
 from sports.football.calibration import compute_or_load_calibration
-from sports.football.pipeline import run_football_analysis
-from sports.tennis.pipeline import run_tennis_analysis
 
 init_db()
+DEMO_ONLY = os.environ.get("SPORTIQ_DEMO_ONLY", "0") == "1"
 JOB = threading.Lock()  # One heavy GPU/RAM video job at a time (8 GB laptop safe)
 
 app = FastAPI(
@@ -56,6 +56,8 @@ def _get_video_row(vid: str) -> dict:
     r = q("SELECT * FROM videos WHERE id=?", (vid,))
     if not r:
         raise HTTPException(404, "Video not found")
+    if DEMO_ONLY and not r[0].get("is_demo"):
+        raise HTTPException(404, "Video not found")
     return r[0]
 
 
@@ -69,6 +71,10 @@ def _vpath(v: dict) -> str:
     p = v.get("path")
     if p and Path(p).exists():
         return p
+    if p:
+        by_name = DATA / "videos" / Path(p.replace("\\", "/")).name
+        if by_name.exists():
+            return str(by_name)
     ann = DATA / "annotated" / f"{v['id']}.mp4"
     if ann.exists():
         return str(ann)
@@ -77,12 +83,15 @@ def _vpath(v: dict) -> str:
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "sports": list(VALID_SPORTS)}
+    return {"ok": True, "sports": list(VALID_SPORTS), "demo_only": DEMO_ONLY}
 
 
 @app.get("/api/system")
 def system():
-    info = {"sports": list(VALID_SPORTS)}
+    info: dict = {"sports": list(VALID_SPORTS), "demo_only": DEMO_ONLY}
+    if DEMO_ONLY:
+        info.update({"cuda": False, "device": "Precomputed Demo Mode (Read-Only)"})
+        return info
     try:
         import torch
 
@@ -99,17 +108,24 @@ def system():
 
 @app.get("/api/videos")
 def list_videos(sport: str | None = Query(default=None)):
+    demo_clause = "is_demo=1 AND " if DEMO_ONLY else ""
     if sport is not None:
         if sport not in VALID_SPORTS:
             raise HTTPException(400, f"Unsupported sport '{sport}'. Supported: football, tennis")
-        rows = q("SELECT * FROM videos WHERE sport=? ORDER BY is_demo DESC, rowid DESC", (sport,))
+        rows = q(
+            f"SELECT * FROM videos WHERE {demo_clause}sport=? ORDER BY is_demo DESC, rowid DESC",
+            (sport,),
+        )
     else:
-        rows = q("SELECT * FROM videos ORDER BY is_demo DESC, rowid DESC")
+        where = "WHERE is_demo=1 " if DEMO_ONLY else ""
+        rows = q(f"SELECT * FROM videos {where}ORDER BY is_demo DESC, rowid DESC")
     return [_sanitize(r) for r in rows]
 
 
 @app.post("/api/videos")
 async def upload(sport: str = Form(...), file: UploadFile = File(...)):
+    if DEMO_ONLY:
+        raise HTTPException(403, "Uploads are disabled in public demo-only mode.")
     sport = sport.strip().lower()
     if sport not in VALID_SPORTS:
         raise HTTPException(400, f"Unsupported sport '{sport}'. SportIQ supports only: football, tennis.")
@@ -143,6 +159,8 @@ def get_video(vid: str):
 
 @app.delete("/api/videos/{vid}")
 def delete_video(vid: str):
+    if DEMO_ONLY:
+        raise HTTPException(403, "Deleting videos is disabled in public demo-only mode.")
     v = _get_video_row(vid)
     if v.get("is_demo"):
         raise HTTPException(400, "Cannot delete a default demo video.")
@@ -152,13 +170,18 @@ def delete_video(vid: str):
 
 @app.post("/api/videos/{vid}/analyze")
 def analyze(vid: str, imgsz: int = 640):
+    if DEMO_ONLY:
+        raise HTTPException(403, "New ML analysis is disabled in public demo-only mode.")
     v = _get_video_row(vid)
     if v["status"] == "processing":
         raise HTTPException(409, "Already processing")
     size = max(416, min(1280, imgsz))
     q("UPDATE videos SET status='processing', progress=0, error=NULL WHERE id=?", (vid,))
     set_job(vid, "running", 0.0, stage="Queued")
-    fn = run_football_analysis if v["sport"] == "football" else run_tennis_analysis
+    if v["sport"] == "football":
+        from sports.football.pipeline import run_football_analysis as fn
+    else:
+        from sports.tennis.pipeline import run_tennis_analysis as fn
     threading.Thread(target=fn, args=(vid, size, JOB), daemon=True).start()
     return {"ok": True, "sport": v["sport"]}
 
@@ -299,6 +322,8 @@ def football_tactical_frames(vid: str, pitch_length_m: float = 105.0, pitch_widt
 
 @app.post("/api/videos/{vid}/football/calibration")
 def football_calibration(vid: str, body: CalibrationUpdate):
+    if DEMO_ONLY:
+        raise HTTPException(403, "Recalibration is disabled in public demo-only mode.")
     v = _get_video_row(vid)
     if v["sport"] != "football":
         raise HTTPException(400, "Pitch calibration is available only for football videos")
@@ -372,3 +397,18 @@ def report(vid: str, format: str = "json"):
         content={"video": _sanitize(v), "summary": summary, "tracks": tracks_rows},
         headers={"Content-Disposition": f"attachment; filename=sportiq_{v['sport']}_{vid}_report.json"},
     )
+
+
+# Serve built React SPA when present (production / Render single-container mode)
+_DIST_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if _DIST_DIR.is_dir():
+    app.mount("/assets", StaticFiles(directory=str(_DIST_DIR / "assets")), name="assets")
+
+    @app.get("/{full_path:path}")
+    def serve_spa(full_path: str):
+        if full_path.startswith("api/"):
+            raise HTTPException(404, "Not found")
+        candidate = _DIST_DIR / full_path
+        if full_path and candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(_DIST_DIR / "index.html")

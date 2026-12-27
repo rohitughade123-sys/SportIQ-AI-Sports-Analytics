@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: sportiq-portfolio
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: SPORTIQ_DEMO_ONLY
+        value: "1"
+      - key: SPORTIQ_DATA
+        value: /app/data

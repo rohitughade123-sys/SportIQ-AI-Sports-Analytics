@@ -250,6 +250,8 @@ export default function App() {
       .catch(fail);
   };
 
+  const demoOnly = Boolean(sys?.demo_only);
+
   const sportVideos = videos.filter((x) => x.sport === sport);
 
   return (
@@ -286,10 +288,16 @@ export default function App() {
           ))}
         </div>
 
-        <label className={`${btnPrimary} w-full cursor-pointer justify-center py-2`}>
-          <Upload size={13} /> Upload {sport} Video
-          <input type="file" accept="video/*" hidden onChange={(e) => upload(e.target.files?.[0])} />
-        </label>
+        {demoOnly ? (
+          <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-center text-[11px] font-medium text-emerald-300">
+            Public Demo Mode · Uploads Disabled
+          </div>
+        ) : (
+          <label className={`${btnPrimary} w-full cursor-pointer justify-center py-2`}>
+            <Upload size={13} /> Upload {sport} Video
+            <input type="file" accept="video/*" hidden onChange={(e) => upload(e.target.files?.[0])} />
+          </label>
+        )}
 
         <div className="mt-1 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
           {sport} Videos & Demos
@@ -314,7 +322,7 @@ export default function App() {
                   {x.status} · {fmt(x.duration)} · {x.width}×{x.height}
                 </div>
               </div>
-              {!x.is_demo && (
+              {!demoOnly && !x.is_demo && (
                 <button
                   onClick={(e) => removeVideo(x, e)}
                   className="rounded p-1 text-zinc-500 hover:bg-red-950/60 hover:text-red-400"
@@ -391,26 +399,28 @@ export default function App() {
                   {v.device ? ` · ${v.device}` : ""}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  className="rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-xs"
-                  value={imgsz}
-                  onChange={(e) => setImgsz(+e.target.value)}
-                >
-                  {[480, 640, 960].map((n) => (
-                    <option key={n} value={n}>
-                      Size {n}px
-                    </option>
-                  ))}
-                </select>
-                <button
-                  className={btnPrimary}
-                  disabled={v.status === "processing"}
-                  onClick={startAnalysis}
-                >
-                  {v.status === "done" ? "Re-analyse" : "Start Analysis"}
-                </button>
-              </div>
+              {!demoOnly && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    className="rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-xs"
+                    value={imgsz}
+                    onChange={(e) => setImgsz(+e.target.value)}
+                  >
+                    {[480, 640, 960].map((n) => (
+                      <option key={n} value={n}>
+                        Size {n}px
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    className={btnPrimary}
+                    disabled={v.status === "processing"}
+                    onClick={startAnalysis}
+                  >
+                    {v.status === "done" ? "Re-analyse" : "Start Analysis"}
+                  </button>
+                </div>
+              )}
             </div>
 
             {v.status === "processing" && (
