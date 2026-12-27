@@ -66,7 +66,7 @@ def _detect_keyframe_landmarks(bgr: np.ndarray) -> dict[str, Any] | None:
     hw_x_far, hw_x_near = w / 2.0, w / 2.0
     slope_hw = 0.0
     if lines is not None:
-        for x1, y1, x2, y2 in lines[:, 0]:
+        for x1, y1, x2, y2 in lines.reshape(-1, 4):
             ang = abs(np.degrees(np.arctan2(y2 - y1, x2 - x1)))
             L = float(np.hypot(x2 - x1, y2 - y1))
             mx = (x1 + x2) / 2.0
@@ -223,7 +223,6 @@ def compute_or_load_calibration(
             if (
                 abs(data.get("pitch_length_m", 0) - pitch_length_m) < 0.01
                 and abs(data.get("pitch_width_m", 0) - pitch_width_m) < 0.01
-                and len(data.get("keyframes", [])) > 0
             ):
                 return data
         except Exception:
