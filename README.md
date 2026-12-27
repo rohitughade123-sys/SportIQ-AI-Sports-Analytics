@@ -2,7 +2,11 @@
 
 SportIQ AI is a computer-vision sports analytics platform built for **Football (Soccer)** and **Tennis**, combining object detection, multi-object tracking, perspective pitch calibration, continuous Gaussian KDE heatmaps, rolling-window formation estimation, and synchronized broadcast tactical overlays.
 
-> **Live Demo (Coming Soon):** A public read-only **demo-only** deployment URL will be added here after cloud deployment approval. In public demo mode, visitors can explore precomputed match analyses without uploading video; **local execution supports full video uploads and live GPU/CPU processing.**
+## Live Demo
+
+**[https://sportiq-portfolio.onrender.com](https://sportiq-portfolio.onrender.com)**
+
+> The hosted Render version is **demo-only** and runs preloaded Football and Tennis demos (Pexels-licensed footage). Video uploads, deletion, recalibration, and live GPU/CPU processing are available when running SportIQ AI locally.
 
 ---
 
