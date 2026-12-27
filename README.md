@@ -6,6 +6,32 @@ SportIQ AI is a computer-vision sports analytics platform built for **Football (
 
 ---
 
+## Screenshots
+
+> All screenshots below are captured directly from the running SportIQ AI analytics interface. Copyrighted match video frames are intentionally excluded.
+
+### Football — Smooth Team Density Heatmap (Gaussian KDE)
+Time-weighted continuous occupancy heatmap projected onto calibrated FIFA `105×68 m` pitch coordinates with defensive/attacking tactical lines and full pitch markings.
+
+![Football Team A Smooth Gaussian KDE Heatmap](docs/screenshots/football-team-heatmap.png)
+
+### Football — Player Heatmap Comparison & Team Shape
+Side-by-side dual Gaussian KDE heatmaps comparing individual players (`#1` vs `#5`), team width/depth/lines, honest ball-proximity root-cause status, and top-10 distance leaderboard.
+
+![Football Compare Players Heatmaps and Team Shape](docs/screenshots/football-compare-heatmaps.png)
+
+### Football — Player Performance Breakdown & Head-to-Head Comparison
+Individual estimated distance (`m`), speed (`km/h`), high-intensity running, sprints, accel/decel events, smoothed speed timeline, movement-zone distribution, and sortable tracked-player table.
+
+![Football Player Performance Breakdown and Charts](docs/screenshots/football-player-analytics.png)
+
+### Tennis — Rally Segmentation, Ball Tracking & Bounce Timeline
+Wide-court rally coverage, hybrid `YOLO11s` + motion ball detections, estimated 2D bounce jump cards, honest monocular limitations banner, and interactive event timeline.
+
+![Tennis Analytics Dashboard](docs/screenshots/tennis-dashboard.png)
+
+---
+
 ## Key Capabilities
 
 ### Football (Soccer) Analytics
@@ -161,5 +187,4 @@ cd frontend && npm run build
 - **Estimated Real-World Units:** Football distances (`m`) and speeds (`km/h`) are projected from ground-contact foot coordinates into an assumed FIFA `105×68 m` pitch using automated per-keyframe homography. These are approximate computer-vision estimates, not official GPS/optical tracking measurements.
 - **Estimated Formations:** Rolling-window formations are inferred from currently visible outfield tracks (excluding detected non-playing staff and isolated goalkeepers). Because broadcast cameras pan and crop the pitch, partial visibility can temporarily produce fragmented track counts or `Unclear` estimates.
 - **Wide-Broadcast Ball Visibility:** Small distant footballs can be missed by general-purpose `YOLO11s` detectors. SportIQ filters out sideline false positives and honestly reports insufficient on-pitch ball detections rather than inventing possession statistics.
-- **Media & Privacy:** Local databases, uploads, crops, model weights, and source/demo videos are excluded via `.gitignore` and are not redistributed in this repository.
-- **Screenshots:** Dedicated repository screenshots will be added in a subsequent documentation pass once demo assets are finalized.
+- **Media & Privacy:** Local databases, uploads, crops, model weights, and source/demo videos are excluded via `.gitignore` and are not redistributed in this repository. Screenshots show analytics UI panels only, excluding copyrighted match video frames.
