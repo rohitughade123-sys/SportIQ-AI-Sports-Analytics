@@ -1,0 +1,48 @@
+# Local data, media, generated outputs & databases
+data/
+uploads/
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.m4v
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Model weights & runtime caches
+*.pt
+*.pth
+*.onnx
+*.engine
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments & Node dependencies/builds
+.venv/
+venv/
+env/
+frontend/node_modules/
+frontend/dist/
+
+# Logs, secrets & environment files
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# IDE & OS artifacts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
